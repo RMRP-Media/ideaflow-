@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>IdeaFlow</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { background: #0b0d10; color: white; font-family: Arial, sans-serif; padding: 20px; }
+    .container { max-width: 900px; margin: auto; background: #1a1f26; padding: 30px; border-radius: 20px; }
+    input, select, button, textarea {
+      width: 100%; padding: 12px; margin: 6px 0; border-radius: 8px; border: none; box-sizing: border-box;
+    }
+    button { background: #8c9eff; color: #0b0d10; font-weight: bold; cursor: pointer; }
+    .role-badge { display: inline-block; padding: 6px 18px; background: #2a313a; border-radius: 30px; }
+    .section { margin-top: 30px; border-top: 1px solid #555; padding-top: 20px; }
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .app-item {
+      display: block;
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 18px 10px;
+      text-align: center;
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: 0.25s ease;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .app-item:hover {
+      transform: translateY(-6px);
+      background: rgba(255,255,255,0.1);
+      border-color: #8c9eff;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    }
+    .app-icon { font-size: 32px; display: block; margin-bottom: 8px; }
+    .app-name { font-size: 11px; font-weight: 500; color: #b0b8c5; }
+    .idea-status { margin-top: 10px; color: #8c9eff; }
+    .user-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #2a313a; padding: 8px 12px; border-radius: 8px; margin: 5px 0;
+    }
+    .user-item .del-btn {
+      background: #ff6b6b; color: white; border: none; padding: 4px 12px; border-radius: 6px; cursor: pointer;
+    }
+    .user-item .del-btn:hover { background: #ee5a5a; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🚀 IdeaFlow</h1>
+
+  <!-- ===== АВТОРИЗАЦИЯ ===== -->
+  <div id="authSection">
+    <p><b>Вход</b></p>
+    <input type="email" id="emailInput" placeholder="Введите email">
+    <input type="password" id="passwordInput" placeholder="Введите пароль">
+    <button onclick="login()">Войти</button>
+    <div id="authStatus" style="color:#ff6b6b; margin-top:10px;"></div>
+  </div>
+
+  <!-- ===== ПРОФИЛЬ ===== -->
+  <div id="userInfo" style="display:none;">
+    <p>Вы вошли как: <span id="userEmail"></span></p>
+    <p>Роль: <span class="role-badge" id="userRole"></span></p>
+    <button onclick="logout()">Выйти</button>
+  </div>
+
+  <!-- ===== АДМИН-ПАНЕЛЬ (только root) ===== -->
+  <div id="adminPanel" style="display:none; margin-top:20px; border-top:1px solid #555; padding-top:15px;">
+    <h3>Админ-панель (root)</h3>
+
+    <h4>➕ Создать аккаунт</h4>
+    <input type="email" id="newUserEmail" placeholder="Email нового пользователя">
+    <input type="password" id="newUserPassword" placeholder="Пароль">
+    <select id="newUserRole">
+      <option value="root">root</option>
+      <option value="Разработчик">Разработчик</option>
+      <option value="Модератор">Модератор</option>
+      <option value="Разбирающий идеи">Разбирающий идеи</option>
+      <option value="Кодер">Кодер</option>
+      <option value="Пользователь" selected>Пользователь</option>
+    </select>
+    <button onclick="createUser()">Создать аккаунт</button>
+    <div id="createUserStatus" style="color:#8c9eff; margin-top:5px;"></div>
+
+    <hr>
+
+    <h4>👥 Все пользователи</h4>
+    <div id="usersList"></div>
+
+    <hr>
+
+    <h4>💡 Идеи пользователей</h4>
+    <button onclick="showIdeas()">Показать все идеи</button>
+    <div id="ideasList" style="background:#2a313a; padding:15px; border-radius:10px; margin-top:10px;"></div>
+  </div>
+
+  <!-- ===== ОТПРАВКА ИДЕИ ===== -->
+  <div class="section">
+    <h3>💡 Отправить идею</h3>
+    <p>Ваша идея будет сохранена в базе данных и доступна владельцу.</p>
+    <input type="text" id="userName" placeholder="Ваше имя (опционально)">
+    <textarea id="ideaInput" rows="3" placeholder="Введите вашу идею..."></textarea>
+    <button onclick="submitIdea()">Отправить идею →</button>
+    <div id="ideaStatus" class="idea-status"></div>
+  </div>
+
+  <!-- ===== ПОЧТА ДЛЯ КОПИРОВАНИЯ ===== -->
+  <div class="section">
+    <p>📧 Моя почта для связи: <span onclick="copyMail()" style="cursor:pointer; border-bottom:1px dashed #8c9eff;">swillultimate@internet.ru</span></p>
+  </div>
+
+  <!-- ===== МОЙ ЕЖЕДНЕВНЫЙ СТЕК (приложения) ===== -->
+  <div class="section">
+    <h3>⚡ Мой ежедневный стек</h3>
+    <div class="apps-grid">
+      <a href="https://hub.mos.ru/gataulin_vitaliy/omusic" class="app-item" target="_blank"><span class="app-icon">🎵</span><span class="app-name">Omusic</span></a>
+      <a href="#download-makutweaker" class="app-item"><span class="app-icon">🔧</span><span class="app-name">MakuTweaker</span></a>
+      <a href="#download-nhelper" class="app-item"><span class="app-icon">🛠️</span><span class="app-name">Nhelper</span></a>
+      <a href="#download-xboxemu" class="app-item"><span class="app-icon">🎮</span><span class="app-name">Xbox Emu</span></a>
+      <a href="#download-playstationui" class="app-item"><span class="app-icon">🎮</span><span class="app-name">PlayStation UI</span></a>
+      <a href="#download-devlophax" class="app-item"><span class="app-icon">⚡</span><span class="app-name">DevlopHax</span></a>
+      <a href="https://hub.mos.ru/gataulin_vitaliy/war-thunder-pro-scope-editor/releases" class="app-item" target="_blank"><span class="app-icon">🎯</span><span class="app-name">WT Генератор прицелов</span></a>
+      <a href="https://hub.mos.ru/gataulin_vitaliy/war-thunder-tactic-view/releases" class="app-item" target="_blank"><span class="app-icon">🗺️</span><span class="app-name">WT Тактическая карта</span></a>
+      <a href="#download-uniai" class="app-item"><span class="app-icon">🤖</span><span class="app-name">UNI AI</span></a>
+      <a href="#download-nanoengine" class="app-item"><span class="app-icon">⚙️</span><span class="app-name">Nano engine</span></a>
+      <a href="#download-nanoeditor" class="app-item"><span class="app-icon">✏️</span><span class="app-name">Nano engine editor</span></a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ============================================================
+  //  ФРОНТЕНД (работа с бэкендом)
+  // ============================================================
+  let currentUser = null;
+
+  window.onload = function() {
+    const saved = localStorage.getItem('user');
+    if (saved) {
+      try {
+        const user = JSON.parse(saved);
+        currentUser = user;
+        showUser(user);
+        if (user.role === 'root') {
+          loadUsers();
+        }
+      } catch {
+        localStorage.removeItem('user');
+      }
+    }
+  };
+
+  function login() {
+    const email = document.getElementById('emailInput').value.trim();
+    const password = document.getElementById('passwordInput').value.trim();
+    const status = document.getElementById('authStatus');
+
+    if (!email || !password) {
+      status.textContent = '❌ Заполните оба поля';
+      return;
+    }
+
+    fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        status.textContent = '❌ ' + data.error;
+        return;
+      }
+      currentUser = { email: data.email, role: data.role };
+      localStorage.setItem('user', JSON.stringify(currentUser));
+      status.textContent = '';
+      showUser(currentUser);
+      if (data.role === 'root') {
+        loadUsers();
+      }
+    })
+    .catch(err => {
+      status.textContent = '❌ Ошибка сервера';
+      console.error(err);
+    });
+  }
+
+  function showUser(user) {
+    document.getElementById('authSection').style.display = 'none';
+    document.getElementById('userInfo').style.display = 'block';
+    document.getElementById('userEmail').textContent = user.email;
+    document.getElementById('userRole').textContent = user.role;
+    if (user.role === 'root') {
+      document.getElementById('adminPanel').style.display = 'block';
+    }
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem('user');
+    document.getElementById('authSection').style.display = 'block';
+    document.getElementById('userInfo').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'none';
+    document.getElementById('authStatus').textContent = '';
+  }
+
+  function submitIdea() {
+    const name = document.getElementById('userName').value.trim() || 'Аноним';
+    const idea = document.getElementById('ideaInput').value.trim();
+    const status = document.getElementById('ideaStatus');
+
+    if (!idea) {
+      status.innerHTML = '⚠️ Введите идею';
+      return;
+    }
+
+    fetch('/api/ideas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, idea })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        status.innerHTML = '❌ ' + data.error;
+        return;
+      }
+      status.innerHTML = '✅ Идея сохранена в базе данных!';
+      document.getElementById('ideaInput').value = '';
+    })
+    .catch(err => {
+      status.innerHTML = '❌ Ошибка сервера';
+      console.error(err);
+    });
+  }
+
+  // ---- Админ-функции ----
+  function loadUsers() {
+    if (!currentUser) return;
+    fetch(`/api/users?email=${currentUser.email}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+        renderUsersList(data);
+      });
+  }
+
+  function renderUsersList(users) {
+    const container = document.getElementById('usersList');
+    if (!users || users.length === 0) {
+      container.innerHTML = '<p>Нет пользователей</p>';
+      return;
+    }
+    let html = '';
+    for (const user of users) {
+      const isSelf = (user.email === currentUser.email);
+      html += `
+        <div class="user-item">
+          <span><b>${user.email}</b> (${user.role})</span>
+          ${!isSelf ? `<button class="del-btn" onclick="deleteUser('${user.email}')">Удалить</button>` : '<span style="color:#888;">(это вы)</span>'}
+        </div>
+      `;
+    }
+    container.innerHTML = html;
+  }
+
+  function createUser() {
+    const email = document.getElementById('newUserEmail').value.trim();
+    const password = document.getElementById('newUserPassword').value.trim();
+    const role = document.getElementById('newUserRole').value;
+    const status = document.getElementById('createUserStatus');
+
+    if (!email || !password) {
+      status.textContent = '❌ Заполните email и пароль';
+      return;
+    }
+
+    fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, role, ownerEmail: currentUser.email })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        status.textContent = '❌ ' + data.error;
+        return;
+      }
+      status.textContent = '✅ Аккаунт создан!';
+      document.getElementById('newUserEmail').value = '';
+      document.getElementById('newUserPassword').value = '';
+      loadUsers();
+    })
+    .catch(err => {
+      status.textContent = '❌ Ошибка сервера';
+    });
+  }
+
+  function deleteUser(email) {
+    if (!confirm(`Удалить пользователя ${email}?`)) return;
+    fetch('/api/users', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, ownerEmail: currentUser.email })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+      loadUsers();
+    })
+    .catch(err => alert('Ошибка сервера'));
+  }
+
+  function showIdeas() {
+    fetch(`/api/ideas?email=${currentUser.email}`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) {
+          alert(data.error);
+          return;
+        }
+        const list = document.getElementById('ideasList');
+        if (data.length === 0) {
+          list.innerHTML = '📭 Пока нет идей';
+          return;
+        }
+        list.innerHTML = data.map(item => `
+          <div style="background:#1a1f26; padding:10px; margin:5px 0; border-radius:8px; border-left:3px solid #8c9eff;">
+            <b>${item.name}</b> (${new Date(item.submittedAt).toLocaleString('ru-RU')})<br>
+            ${item.idea}
+          </div>
+        `).join('');
+      });
+  }
+
+  function copyMail() {
+    const mail = 'swillultimate@internet.ru';
+    navigator.clipboard.writeText(mail).then(() => {
+      alert('📋 Почта скопирована!');
+    }).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = mail;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      alert('📋 Почта скопирована!');
+    });
+  }
+</script>
+</body>
+</html>
